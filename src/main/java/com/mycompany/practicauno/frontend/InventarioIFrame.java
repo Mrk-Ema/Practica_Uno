@@ -15,6 +15,7 @@ import javax.swing.JOptionPane;
 public class InventarioIFrame extends javax.swing.JInternalFrame {
 
     private final InsumoDAO insumoDAO = new InsumoDAO();
+    private Integer codigoEnEdicion = null;
 
     /**
      * Creates new form InventarioIFrame
@@ -30,6 +31,45 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
         jButton2.addActionListener(e -> refrescarTabla());
         jButton3.addActionListener(e -> mostrarAlertas());
         jButton4.addActionListener(e -> registrarCompra());
+        jButton5.addActionListener(e -> cargarInsumoSeleccionado());
+        jButton6.addActionListener(e -> eliminarInsumo());
+    }
+
+    private void cargarInsumoSeleccionado() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un insumo en la tabla.");
+            return;
+        }
+        codigoEnEdicion = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+        jTextField3.setText((String) jTable1.getValueAt(fila, 1));
+        jTextField2.setText((String) jTable1.getValueAt(fila, 2));
+        jTextField4.setText((String) jTable1.getValueAt(fila, 3));
+        jTextField7.setText((String) jTable1.getValueAt(fila, 4));
+        jTextField5.setText((String) jTable1.getValueAt(fila, 5));
+        JOptionPane.showMessageDialog(this, "Datos cargados. Modifíquelos y presione GUARDAR para actualizar.");
+    }
+
+    private void eliminarInsumo() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un insumo en la tabla.");
+            return;
+        }
+        try {
+            int codigo = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+            if (JOptionPane.showConfirmDialog(this, "¿Eliminar el insumo seleccionado?",
+                    "Confirmar eliminación", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+            insumoDAO.eliminar(codigo);
+            JOptionPane.showMessageDialog(this, "Insumo eliminado.");
+            codigoEnEdicion = null;
+            limpiarCampos();
+            refrescarTabla();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error de base de datos: " + e.getMessage());
+        }
     }
 
     private void registrarCompra() {
@@ -80,13 +120,25 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
                 JOptionPane.showMessageDialog(this, "Unidad inválida: debe ser texto (ej: Kgs, Lts, unidades).");
                 return;
             }
-            insumoDAO.insertar(
-                    jTextField3.getText(),
-                    jTextField2.getText(),
-                    Double.parseDouble(jTextField4.getText()),
-                    Double.parseDouble(jTextField7.getText()),
-                    Double.parseDouble(jTextField5.getText()));
-            JOptionPane.showMessageDialog(this, "Insumo guardado.");
+            if (codigoEnEdicion != null) {
+                insumoDAO.actualizar(
+                        codigoEnEdicion,
+                        jTextField3.getText(),
+                        jTextField2.getText(),
+                        Double.parseDouble(jTextField4.getText()),
+                        Double.parseDouble(jTextField7.getText()),
+                        Double.parseDouble(jTextField5.getText()));
+                JOptionPane.showMessageDialog(this, "Insumo actualizado.");
+            } else {
+                insumoDAO.insertar(
+                        jTextField3.getText(),
+                        jTextField2.getText(),
+                        Double.parseDouble(jTextField4.getText()),
+                        Double.parseDouble(jTextField7.getText()),
+                        Double.parseDouble(jTextField5.getText()));
+                JOptionPane.showMessageDialog(this, "Insumo guardado.");
+            }
+            codigoEnEdicion = null;
             limpiarCampos();
             refrescarTabla();
         } catch (NumberFormatException e) {
@@ -164,6 +216,8 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
         jTextField4 = new javax.swing.JTextField();
         jTextField7 = new javax.swing.JTextField();
         jButton4 = new javax.swing.JButton();
+        jButton5 = new javax.swing.JButton();
+        jButton6 = new javax.swing.JButton();
 
         setClosable(true);
         setIconifiable(true);
@@ -215,6 +269,10 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
 
         jButton4.setText("COMPRAR");
 
+        jButton5.setText("EDITAR");
+
+        jButton6.setText("ELIMINAR");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -228,7 +286,7 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
                     .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, 228, Short.MAX_VALUE)
                     .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 14, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                         .addComponent(jTextField4, javax.swing.GroupLayout.PREFERRED_SIZE, 385, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -238,16 +296,20 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
                     .addComponent(jTextField7, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 385, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jTextField5, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 385, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 140, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton6, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -277,7 +339,9 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
                     .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton6, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
@@ -291,6 +355,8 @@ public class InventarioIFrame extends javax.swing.JInternalFrame {
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
     private javax.swing.JButton jButton4;
+    private javax.swing.JButton jButton5;
+    private javax.swing.JButton jButton6;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;

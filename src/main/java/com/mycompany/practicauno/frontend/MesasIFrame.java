@@ -16,6 +16,7 @@ import javax.swing.table.DefaultTableModel;
 public class MesasIFrame extends javax.swing.JInternalFrame {
 
     private final MesaDAO mesaDAO = new MesaDAO();
+    private Integer numeroEnEdicion = null;
 
     /**
      * Creates new form MesasIFrame
@@ -29,7 +30,43 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
     private void conectarEventos() {
         jButton2.addActionListener(e -> refrescarTabla());
         jButton3.addActionListener(e -> cambiarEstado("OCUPADA"));
+        jButton4.addActionListener(e -> cargarMesaSeleccionada());
+        jButton5.addActionListener(e -> eliminarMesa());
         jTable1.getColumnModel().getColumn(2).setCellRenderer(new EstadoRenderer());
+    }
+
+    private void cargarMesaSeleccionada() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione una mesa en la tabla.");
+            return;
+        }
+        numeroEnEdicion = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+        jTextField3.setText((String) jTable1.getValueAt(fila, 0));
+        jTextField2.setText((String) jTable1.getValueAt(fila, 1));
+        JOptionPane.showMessageDialog(this, "Datos cargados. Modifíquelos y presione GUARDAR para actualizar.");
+    }
+
+    private void eliminarMesa() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione una mesa en la tabla.");
+            return;
+        }
+        try {
+            int numero = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+            if (JOptionPane.showConfirmDialog(this, "¿Eliminar la mesa seleccionada?",
+                    "Confirmar eliminación", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+            mesaDAO.eliminar(numero);
+            JOptionPane.showMessageDialog(this, "Mesa eliminada.");
+            numeroEnEdicion = null;
+            limpiarCampos();
+            refrescarTabla();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error de base de datos: " + e.getMessage());
+        }
     }
 
     private void guardarMesa() {
@@ -38,10 +75,19 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
                 JOptionPane.showMessageDialog(this, "Complete los campos de número y capacidad.");
                 return;
             }
-            mesaDAO.insertar(
-                    Integer.parseInt(jTextField3.getText()),
-                    Integer.parseInt(jTextField2.getText()));
-            JOptionPane.showMessageDialog(this, "Mesa guardada.");
+            if (numeroEnEdicion != null) {
+                mesaDAO.actualizar(
+                        numeroEnEdicion,
+                        Integer.parseInt(jTextField3.getText()),
+                        Integer.parseInt(jTextField2.getText()));
+                JOptionPane.showMessageDialog(this, "Mesa actualizada.");
+            } else {
+                mesaDAO.insertar(
+                        Integer.parseInt(jTextField3.getText()),
+                        Integer.parseInt(jTextField2.getText()));
+                JOptionPane.showMessageDialog(this, "Mesa guardada.");
+            }
+            numeroEnEdicion = null;
             limpiarCampos();
             refrescarTabla();
         } catch (SQLException e) {
@@ -120,6 +166,8 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
         jButton3 = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
         jTable1 = new javax.swing.JTable();
+        jButton4 = new javax.swing.JButton();
+        jButton5 = new javax.swing.JButton();
 
         setClosable(true);
         setIconifiable(true);
@@ -161,6 +209,10 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(jTable1);
 
+        jButton4.setText("EDITAR");
+
+        jButton5.setText("ELIMINAR");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -180,9 +232,13 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
                     .addGroup(layout.createSequentialGroup()
                         .addGap(0, 0, Short.MAX_VALUE)
                         .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(12, 12, 12)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap())
@@ -202,7 +258,10 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 293, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
@@ -219,6 +278,8 @@ public class MesasIFrame extends javax.swing.JInternalFrame {
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton4;
+    private javax.swing.JButton jButton5;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JScrollPane jScrollPane1;

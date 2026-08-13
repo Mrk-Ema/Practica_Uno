@@ -28,6 +28,19 @@ public class EmpleadoDAO {
     private static final String ACTUALIZAR =
             "UPDATE empleado SET nombre_completo = ?, rol = ?, jornada = ?, salario = ? WHERE dpi = ?";
 
+    private static final String CONTAR_DPI =
+            "SELECT COUNT(*) FROM empleado WHERE dpi = ?";
+
+    public boolean existe(String dpi) throws SQLException {
+        try (Connection conexion = Conexion.obtener();
+             PreparedStatement ps = conexion.prepareStatement(CONTAR_DPI)) {
+            ps.setString(1, dpi);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
     public void insertar(String dpi, String nombre, String rol, String jornada,
                          double salario, LocalDate fechaContratacion) throws SQLException {
         try (Connection conexion = Conexion.obtener();

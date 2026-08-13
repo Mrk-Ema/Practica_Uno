@@ -20,7 +20,7 @@ public class MesaDAO {
             "SELECT numero, capacidad, estado FROM mesa ORDER BY numero";
 
     private static final String ACTUALIZAR =
-            "UPDATE mesa SET capacidad = ? WHERE numero = ?";
+            "UPDATE mesa SET numero = ?, capacidad = ? WHERE numero = ?";
 
     private static final String CAMBIAR_ESTADO =
             "UPDATE mesa SET estado = ? WHERE numero = ?";
@@ -53,11 +53,12 @@ public class MesaDAO {
         return resultado;
     }
 
-    public void actualizar(int numero, int capacidad) throws SQLException {
+    public void actualizar(int numero, int numeroNuevo, int capacidad) throws SQLException {
         try (Connection conexion = Conexion.obtener();
              PreparedStatement ps = conexion.prepareStatement(ACTUALIZAR)) {
-            ps.setInt(1, capacidad);
-            ps.setInt(2, numero);
+            ps.setInt(1, numeroNuevo);
+            ps.setInt(2, capacidad);
+            ps.setInt(3, numero);
             ps.executeUpdate();
         }
     }

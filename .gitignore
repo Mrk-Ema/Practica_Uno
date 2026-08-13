@@ -3,6 +3,6 @@ build/
 dist/
 nbproject/private/
 *.class
-*.jar
 *.log
-TestListar.java
+dependency-reduced-pom.xml
+

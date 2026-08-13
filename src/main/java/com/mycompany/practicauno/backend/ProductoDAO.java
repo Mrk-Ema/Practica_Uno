@@ -14,23 +14,27 @@ import java.util.List;
 public class ProductoDAO {
 
     private static final String INSERTAR =
-            "INSERT INTO producto (nombre, categoria, precio) VALUES (?, ?, ?)";
+            "INSERT INTO producto (nombre, categoria, precio, foto) VALUES (?, ?, ?, ?)";
 
     private static final String LISTAR =
             "SELECT codigo, nombre, categoria, precio FROM producto";
 
+    private static final String LISTAR_CON_FOTO =
+            "SELECT codigo, nombre, categoria, precio, foto FROM producto";
+
     private static final String ACTUALIZAR =
-            "UPDATE producto SET nombre = ?, categoria = ?, precio = ? WHERE codigo = ?";
+            "UPDATE producto SET nombre = ?, categoria = ?, precio = ?, foto = ? WHERE codigo = ?";
 
     private static final String ELIMINAR =
             "DELETE FROM producto WHERE codigo = ?";
 
-    public void insertar(String nombre, String categoria, double precio) throws SQLException {
+    public void insertar(String nombre, String categoria, double precio, byte[] foto) throws SQLException {
         try (Connection conexion = Conexion.obtener();
              PreparedStatement ps = conexion.prepareStatement(INSERTAR)) {
             ps.setString(1, nombre);
             ps.setString(2, categoria);
             ps.setDouble(3, precio);
+            ps.setBytes(4, foto);
             ps.executeUpdate();
         }
     }
@@ -52,15 +56,35 @@ public class ProductoDAO {
         return resultado;
     }
 
-    public void actualizar(int codigo, String nombre, String categoria, double precio) throws SQLException {
+    public void actualizar(int codigo, String nombre, String categoria, double precio, byte[] foto) throws SQLException {
         try (Connection conexion = Conexion.obtener();
              PreparedStatement ps = conexion.prepareStatement(ACTUALIZAR)) {
             ps.setString(1, nombre);
             ps.setString(2, categoria);
             ps.setDouble(3, precio);
-            ps.setInt(4, codigo);
+            ps.setBytes(4, foto);
+            ps.setInt(5, codigo);
             ps.executeUpdate();
         }
+    }
+
+    public List<String[]> listarConFoto() throws SQLException {
+        List<String[]> resultado = new ArrayList<>();
+        try (Connection conexion = Conexion.obtener();
+             PreparedStatement ps = conexion.prepareStatement(LISTAR_CON_FOTO);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                byte[] foto = rs.getBytes("foto");
+                resultado.add(new String[]{
+                    rs.getString("codigo"),
+                    rs.getString("nombre"),
+                    rs.getString("categoria"),
+                    rs.getString("precio"),
+                    foto != null ? java.util.Base64.getEncoder().encodeToString(foto) : ""
+                });
+            }
+        }
+        return resultado;
     }
 
     public void eliminar(int codigo) throws SQLException {

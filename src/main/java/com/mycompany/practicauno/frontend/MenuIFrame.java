@@ -5,11 +5,17 @@
 package com.mycompany.practicauno.frontend;
 
 import com.mycompany.practicauno.backend.InsumoDAO;
+import com.mycompany.practicauno.backend.MenuExportador;
 import com.mycompany.practicauno.backend.ProductoDAO;
 import com.mycompany.practicauno.backend.RecetaDAO;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.sql.SQLException;
 import java.util.List;
+import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -22,6 +28,8 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
     private final RecetaDAO recetaDAO = new RecetaDAO();
     private final InsumoDAO insumoDAO = new InsumoDAO();
     private final DefaultTableModel modeloReceta;
+    private Integer codigoEnEdicion = null;
+    private byte[] fotoSeleccionada = null;
 
     /**
      * Creates new form MenuIFrame
@@ -36,11 +44,81 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
     private void conectarEventos() {
         jButton2.addActionListener(e -> refrescarTodo());
         jButton3.addActionListener(e -> agregarReceta());
+        jButton4.addActionListener(e -> cargarProductoSeleccionado());
+        jButton5.addActionListener(e -> eliminarProducto());
+        jButton6.addActionListener(e -> seleccionarImagen());
+        jButton7.addActionListener(e -> exportarMenu());
         jTable1.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 mostrarRecetaSeleccionada();
             }
         });
+    }
+
+    private void cargarProductoSeleccionado() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un producto en la tabla.");
+            return;
+        }
+        codigoEnEdicion = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+        jTextField3.setText((String) jTable1.getValueAt(fila, 1));
+        jComboBox1.setSelectedItem((String) jTable1.getValueAt(fila, 2));
+        jTextField4.setText((String) jTable1.getValueAt(fila, 3));
+        fotoSeleccionada = null;
+        JOptionPane.showMessageDialog(this, "Datos cargados. Modifíquelos y presione GUARDAR PRODUCTO para actualizar.");
+    }
+
+    private void eliminarProducto() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un producto en la tabla.");
+            return;
+        }
+        try {
+            int codigo = Integer.parseInt((String) jTable1.getValueAt(fila, 0));
+            if (JOptionPane.showConfirmDialog(this, "¿Eliminar el producto seleccionado?",
+                    "Confirmar eliminación", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+            productoDAO.eliminar(codigo);
+            JOptionPane.showMessageDialog(this, "Producto eliminado.");
+            codigoEnEdicion = null;
+            limpiarCampos();
+            refrescarTodo();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Error de base de datos: " + e.getMessage());
+        }
+    }
+
+    private void seleccionarImagen() {
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Seleccionar imagen del producto");
+        selector.setFileFilter(new FileNameExtensionFilter(
+                "Imágenes (png, jpg, jpeg)", "png", "jpg", "jpeg"));
+        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File archivo = selector.getSelectedFile();
+        try {
+            fotoSeleccionada = Files.readAllBytes(archivo.toPath());
+            JOptionPane.showMessageDialog(this, "Imagen seleccionada. Presione GUARDAR PRODUCTO para guardarla.");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "No se pudo leer la imagen.");
+        }
+    }
+
+    private void exportarMenu() {
+        try {
+            String html = new MenuExportador().generarHTML();
+            java.nio.file.Path destino = java.nio.file.Paths.get(
+                    System.getProperty("user.home"), "menu_java_beans_cafe.html");
+            Files.write(destino, html.getBytes("UTF-8"));
+            java.awt.Desktop.getDesktop().browse(destino.toUri());
+            JOptionPane.showMessageDialog(this, "Menú exportado: " + destino);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al exportar el menú: " + e.getMessage());
+        }
     }
 
     private void guardarProducto() {
@@ -49,13 +127,25 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
                 JOptionPane.showMessageDialog(this, "Complete nombre y precio del producto.");
                 return;
             }
-            productoDAO.insertar(
-                    jTextField3.getText(),
-                    (String) jComboBox1.getSelectedItem(),
-                    Double.parseDouble(jTextField4.getText()));
-            JOptionPane.showMessageDialog(this, "Producto guardado.");
-            jTextField3.setText("");
-            jTextField4.setText("");
+            if (codigoEnEdicion != null) {
+                productoDAO.actualizar(
+                        codigoEnEdicion,
+                        jTextField3.getText(),
+                        (String) jComboBox1.getSelectedItem(),
+                        Double.parseDouble(jTextField4.getText()),
+                        fotoSeleccionada);
+                JOptionPane.showMessageDialog(this, "Producto actualizado.");
+            } else {
+                productoDAO.insertar(
+                        jTextField3.getText(),
+                        (String) jComboBox1.getSelectedItem(),
+                        Double.parseDouble(jTextField4.getText()),
+                        fotoSeleccionada);
+                JOptionPane.showMessageDialog(this, "Producto guardado.");
+            }
+            codigoEnEdicion = null;
+            fotoSeleccionada = null;
+            limpiarCampos();
             refrescarTodo();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Error de base de datos: " + e.getMessage());
@@ -115,6 +205,13 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
         }
     }
 
+    private void limpiarCampos() {
+        jTextField3.setText("");
+        jTextField4.setText("");
+        jTextField2.setText("");
+        fotoSeleccionada = null;
+    }
+
     private void mostrarRecetaSeleccionada() {
         int fila = jTable1.getSelectedRow();
         if (fila < 0) {
@@ -157,6 +254,10 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
         jTable1 = new javax.swing.JTable();
         jScrollPane2 = new javax.swing.JScrollPane();
         jTable2 = new javax.swing.JTable();
+        jButton4 = new javax.swing.JButton();
+        jButton5 = new javax.swing.JButton();
+        jButton6 = new javax.swing.JButton();
+        jButton7 = new javax.swing.JButton();
 
         setClosable(true);
         setIconifiable(true);
@@ -226,6 +327,14 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
         ));
         jScrollPane2.setViewportView(jTable2);
 
+        jButton4.setText("EDITAR");
+
+        jButton5.setText("ELIMINAR");
+
+        jButton6.setText("SELECCIONAR IMAGEN");
+
+        jButton7.setText("EXPORTAR MENU");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -246,13 +355,18 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
                                     .addComponent(jComboBox1, 0, 446, Short.MAX_VALUE)
                                     .addComponent(jTextField4, javax.swing.GroupLayout.Alignment.TRAILING)))
                             .addGroup(layout.createSequentialGroup()
-                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                    .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 228, javax.swing.GroupLayout.PREFERRED_SIZE))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                    .addComponent(jTextField2)
-                                    .addComponent(jComboBox2, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                                    .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 156, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addGap(18, 18, 18)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(jComboBox2, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addGroup(layout.createSequentialGroup()
+                                        .addComponent(jTextField2)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jButton6, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                        .addComponent(jButton7, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)))))
                         .addContainerGap())
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
@@ -261,9 +375,13 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(12, 12, 12)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 170, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -286,7 +404,9 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton5, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -294,7 +414,9 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jTextField2, javax.swing.GroupLayout.DEFAULT_SIZE, 38, Short.MAX_VALUE))
+                    .addComponent(jTextField2, javax.swing.GroupLayout.DEFAULT_SIZE, 38, Short.MAX_VALUE)
+                    .addComponent(jButton6, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton7, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 174, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -314,6 +436,10 @@ public class MenuIFrame extends javax.swing.JInternalFrame {
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton4;
+    private javax.swing.JButton jButton5;
+    private javax.swing.JButton jButton6;
+    private javax.swing.JButton jButton7;
     private javax.swing.JComboBox<String> jComboBox1;
     private javax.swing.JComboBox<String> jComboBox2;
     private javax.swing.JLabel jLabel1;

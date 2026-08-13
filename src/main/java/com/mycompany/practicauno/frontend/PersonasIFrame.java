@@ -31,6 +31,7 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
         jButton1.addActionListener(e -> guardarEmpleado());
         jButton2.addActionListener(e -> refrescarTabla());
         jButton3.addActionListener(e -> deshabilitarEmpleado());
+        jButton4.addActionListener(e -> cargarEmpleadoSeleccionado());
     }
 
     private void guardarEmpleado() {
@@ -50,14 +51,24 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
                         + dpi.length() + ").");
                 return;
             }
-            empleadoDAO.insertar(
-                    dpi,
-                    jTextField2.getText(),
-                    (String) jComboBox1.getSelectedItem(),
-                    (String) jComboBox2.getSelectedItem(),
-                    Double.parseDouble(jTextField5.getText()),
-                    LocalDate.parse(jTextField6.getText()));
-            JOptionPane.showMessageDialog(this, "Empleado guardado.");
+            if (empleadoDAO.existe(dpi)) {
+                empleadoDAO.actualizar(
+                        dpi,
+                        jTextField2.getText(),
+                        (String) jComboBox1.getSelectedItem(),
+                        (String) jComboBox2.getSelectedItem(),
+                        Double.parseDouble(jTextField5.getText()));
+                JOptionPane.showMessageDialog(this, "Empleado actualizado.");
+            } else {
+                empleadoDAO.insertar(
+                        dpi,
+                        jTextField2.getText(),
+                        (String) jComboBox1.getSelectedItem(),
+                        (String) jComboBox2.getSelectedItem(),
+                        Double.parseDouble(jTextField5.getText()),
+                        LocalDate.parse(jTextField6.getText()));
+                JOptionPane.showMessageDialog(this, "Empleado guardado.");
+            }
             limpiarCampos();
             refrescarTabla();
         } catch (DateTimeParseException e) {
@@ -67,6 +78,21 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Error de base de datos: " + e.getMessage());
         }
+    }
+
+    private void cargarEmpleadoSeleccionado() {
+        int fila = jTable1.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un empleado en la tabla.");
+            return;
+        }
+        jTextField3.setText((String) jTable1.getValueAt(fila, 0));
+        jTextField2.setText((String) jTable1.getValueAt(fila, 1));
+        jComboBox1.setSelectedItem((String) jTable1.getValueAt(fila, 2));
+        jComboBox2.setSelectedItem((String) jTable1.getValueAt(fila, 3));
+        jTextField5.setText((String) jTable1.getValueAt(fila, 4));
+        jTextField6.setText((String) jTable1.getValueAt(fila, 5));
+        JOptionPane.showMessageDialog(this, "Datos cargados. Modifíquelos y presione GUARDAR para actualizar.");
     }
 
     private void deshabilitarEmpleado() {
@@ -130,6 +156,7 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
+        jButton4 = new javax.swing.JButton();
 
         setClosable(true);
         setIconifiable(true);
@@ -186,6 +213,8 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
 
         jButton3.setText("DESABILITAR");
 
+        jButton4.setText("EDITAR");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -217,6 +246,8 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
                         .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(12, 12, 12)
                         .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 116, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 116, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
@@ -252,7 +283,8 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 166, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
@@ -265,6 +297,7 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton4;
     private javax.swing.JComboBox<String> jComboBox1;
     private javax.swing.JComboBox<String> jComboBox2;
     private javax.swing.JLabel jLabel1;
