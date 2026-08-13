@@ -40,8 +40,18 @@ public class PersonasIFrame extends javax.swing.JInternalFrame {
                 JOptionPane.showMessageDialog(this, "Complete todos los campos.");
                 return;
             }
+            String dpi = jTextField3.getText().trim();
+            if (!dpi.matches("\\d+")) {
+                JOptionPane.showMessageDialog(this, "El DPI debe contener solo números (sin letras ni espacios).");
+                return;
+            }
+            if (dpi.length() != 13) {
+                JOptionPane.showMessageDialog(this, "El DPI debe tener exactamente 13 dígitos (usted escribió "
+                        + dpi.length() + ").");
+                return;
+            }
             empleadoDAO.insertar(
-                    jTextField3.getText(),
+                    dpi,
                     jTextField2.getText(),
                     (String) jComboBox1.getSelectedItem(),
                     (String) jComboBox2.getSelectedItem(),
