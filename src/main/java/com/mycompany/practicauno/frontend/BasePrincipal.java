@@ -5,7 +5,6 @@
 package com.mycompany.practicauno.frontend;
 
 import com.mycompany.practicauno.frontend.internal.CuentasFrame;
-import com.mycompany.practicauno.frontend.internal.NominaFrame;
 import com.mycompany.practicauno.frontend.internal.ReportesFrame;
 import com.mycompany.practicauno.frontend.PersonasIFrame;
 import java.util.function.Supplier;
@@ -33,7 +32,7 @@ public class BasePrincipal extends javax.swing.JFrame {
         jMenu1.setText("Archivo");
         agregarAlMenu(jMenu1, "Salir", e -> System.exit(0));
         agregarModulo(jMenu2, "Gestión de personal", PersonasIFrame::new);
-        agregarModulo(jMenu3, "Gestión de nóminas", NominaFrame::new);
+        agregarModulo(jMenu3, "Gestión de nóminas", NominaIFrame::new);
         agregarModulo(jMenu4, "Gestión de inventario", InventarioIFrame::new);
         agregarModulo(jMenu5, "Gestión del menú", MenuIFrame::new);
         agregarModulo(jMenu6, "Control de mesas", MesasIFrame::new);
